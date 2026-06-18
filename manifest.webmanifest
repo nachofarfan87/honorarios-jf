@@ -1,0 +1,20 @@
+{
+  "name": "Honorarios Estudio Jurídico Farfán",
+  "short_name": "Honorarios JF",
+  "description": "Cálculo de honorarios de consulta jurídica según el UMA del Colegio de Abogados de Jujuy.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F6F3",
+  "theme_color": "#F7F6F3",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "LOGO.png",
+      "sizes": "2000x2000",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
