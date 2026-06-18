@@ -94,15 +94,13 @@
     background:var(--cream-soft);
     border:1px solid var(--border);
     border-radius:var(--r);
-    padding:26px 24px;
+    padding:26px 24px; text-align:center;
     animation:fadeUp .6s var(--ease) .05s both;
   }
   .eyebrow{
     font-size:11px; font-weight:600; color:var(--muted);
     text-transform:uppercase; letter-spacing:.16em; margin:0 0 14px;
   }
-  .uma-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-  .uma-figure{ min-width:0; }
   .uma-value{
     font-family:var(--mono); font-weight:500;
     font-size:clamp(40px, 13vw, 56px); line-height:1; letter-spacing:-.03em;
@@ -113,19 +111,19 @@
   .uma-month strong{ color:var(--ink); font-weight:600; }
 
   .badge{
-    display:inline-flex; align-items:center; gap:6px;
+    display:inline-flex; align-items:center; gap:6px; margin-top:16px;
     font-size:10.5px; font-weight:600; text-transform:uppercase; letter-spacing:.09em;
     padding:6px 11px; border-radius:999px; border:1px solid transparent;
     background:var(--surface); color:var(--navy); white-space:nowrap;
     border-color:var(--border);
   }
+  .badge[hidden]{ display:none; }
   .badge.warn{ background:var(--warn-bg); color:var(--warn-ink); border-color:#efe1bf; }
   .badge.ok{ background:var(--ok-bg); color:var(--ok-ink); border-color:#d9e2d4; }
 
   .panel-foot{
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    display:flex; flex-direction:column; align-items:center; gap:12px;
     margin-top:24px; padding-top:18px; border-top:1px solid var(--hair);
-    flex-wrap:wrap;
   }
   .updated{ font-size:12.5px; color:var(--muted); }
 
@@ -300,13 +298,9 @@
   <!-- ===== Panel valor UMA ===== -->
   <section class="panel" id="panel" aria-live="polite">
     <p class="eyebrow">Valor vigente del UMA</p>
-    <div class="uma-row">
-      <div class="uma-figure">
-        <div class="uma-value" id="umaValor">-</div>
-        <div class="uma-month" id="umaMes"></div>
-      </div>
-      <span class="badge" id="umaBadge">Cargando</span>
-    </div>
+    <div class="uma-value" id="umaValor">-</div>
+    <div class="uma-month" id="umaMes"></div>
+    <span class="badge" id="umaBadge" hidden>Cargando</span>
     <div class="panel-foot">
       <span class="updated" id="umaUpdated"></span>
       <button class="btn" id="btnActualizar" type="button">Actualizar</button>
@@ -608,9 +602,10 @@
   function setBadge(source){
     const meta = BADGES[source] || BADGES.oficial;
     const el = $('umaBadge');
-    let txt = meta.txt;
-    if (state.fromCache && (source === 'oficial' || source === 'gemini')) txt += ' · en caché';
-    el.textContent = txt;
+    // Solo mostramos el cartel para estados que conviene avisar:
+    // "Sin conexión" (respaldo) e "Ingreso manual". El resto queda oculto.
+    el.hidden = !(source === 'fallback' || source === 'manual');
+    el.textContent = meta.txt;
     el.className = 'badge ' + meta.cls;
   }
 
