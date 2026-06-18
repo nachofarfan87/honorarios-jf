@@ -12,9 +12,15 @@
   "icons": [
     {
       "src": "LOGO.png",
-      "sizes": "2000x2000",
+      "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "LOGO.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

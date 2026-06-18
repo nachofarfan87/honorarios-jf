@@ -89,6 +89,11 @@
     text-transform:uppercase; letter-spacing:.16em; margin-top:8px;
   }
 
+  /* Instalar app (CTA) */
+  .install-wrap{ text-align:center; }
+  #btnInstall{ margin:-6px 0 26px; }
+  .ios-hint{ font-size:12px; color:var(--muted); margin:-2px 0 22px; }
+
   /* ---------- UMA panel (centro editorial) ---------- */
   .panel{
     background:var(--cream-soft);
@@ -295,6 +300,11 @@
     </div>
   </header>
 
+  <div class="install-wrap">
+    <button class="btn" id="btnInstall" type="button" hidden>Instalar app</button>
+    <p class="ios-hint" id="iosHint" hidden>Para instalar: tocá Compartir y luego "Agregar a inicio".</p>
+  </div>
+
   <!-- ===== Panel valor UMA ===== -->
   <section class="panel" id="panel" aria-live="polite">
     <p class="eyebrow">Valor vigente del UMA</p>
@@ -398,8 +408,8 @@
 <!-- ===== Modal clave Gemini ===== -->
 <div class="overlay" id="keyModal" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
   <div class="modal">
-    <h2 id="keyModalTitle">Conectar consulta automática</h2>
-    <p>No se pudo leer el valor directamente del sitio del Colegio (suele bloquearse por seguridad del navegador). Para buscarlo automáticamente en la web, pegá una clave gratuita de Google Gemini. Se guarda solo en este dispositivo y no se vuelve a pedir.</p>
+    <h2 id="keyModalTitle">Clave de Gemini (opcional)</h2>
+    <p>Opcional y solo para el administrador. Si la cargás, la app intentará buscar el valor con Gemini cuando no pueda leer el sitio del Colegio. Se guarda solo en este dispositivo. Los visitantes nunca ven este paso.</p>
     <div class="field" style="margin-top:0;">
       <label for="keyInput">Clave de API</label>
       <input type="password" id="keyInput" placeholder="AIza..." autocomplete="off" spellcheck="false">
@@ -663,52 +673,64 @@
     applyValue(valor, mes, source, ts, false);
   }
 
-  // ===================== Orquestador =====================
-  let pendingKeyResolve = false; // si esperamos clave del modal
-
-  async function resolveValue({ force = false } = {}){
-    // Caché fresca (< 12 h)
-    if (!force){
-      const c = getCache();
-      if (c && c.valor && (Date.now() - c.ts) < CACHE_TTL_MS){
-        applyValue(c.valor, c.mes, c.source, c.ts, true);
-        return;
-      }
-    }
-
-    // Sin red: usar lo último conocido
-    if (!navigator.onLine){
-      const c = getCache();
-      if (c && c.valor) applyValue(c.valor, c.mes, 'fallback', c.ts, true);
-      else applyValue(UMA_FALLBACK, '', 'fallback', Date.now(), false);
-      toast('Sin conexión. Mostrando el último valor conocido.');
-      return;
-    }
-
-    setLoading(true);
+  // ===================== Fuente base (mismo origen) =====================
+  // Valor que mantiene el estudio en uma.json. Rápido, confiable y disponible offline.
+  async function fetchBase(){
     try {
-      // 1) Sitio oficial
-      const r = await fetchOficial();
-      if (r){ commit(r.valor, r.mes, 'oficial'); return; }
+      const res = await fetchWithTimeout('uma.json', { headers:{ 'Accept':'application/json' } }, 6000);
+      if (!res.ok) return null;
+      const d = await res.json();
+      const valor = parseArgNumber(String(d.valor));
+      if (valor && valor > 1000) return { mes: d.mes || '', valor };
+    } catch(e){}
+    return null;
+  }
 
-      // 2) Gemini
-      const key = getKey();
-      if (key){
-        try { const g = await fetchGemini(key); commit(g.valor, g.mes, 'gemini'); return; }
-        catch(e){ console.warn('Gemini:', e.message); toast('No se pudo consultar con Gemini.'); }
-      } else {
-        // Primera vez: pedir la clave (sin bloquear: mostramos respaldo igual)
-        pendingKeyResolve = true;
-        openKeyModal();
-      }
+  // ===================== Orquestador =====================
+  async function resolveValue({ force = false } = {}){
+    const c = getCache();
 
-      // 3) Respaldo
-      const c = getCache();
-      if (c && c.valor) applyValue(c.valor, c.mes, 'fallback', c.ts, true);
+    // "Actualizar": consulta en vivo con indicador de carga
+    if (force){ await refreshLive({ showLoading:true }); return; }
+
+    // Carga normal: pintar al instante lo que haya (caché o valor base del sitio)
+    if (c && c.valor){
+      applyValue(c.valor, c.mes, c.source || 'oficial', c.ts, true);
+    } else {
+      const base = await fetchBase();
+      if (base) commit(base.valor, base.mes, 'oficial');
       else applyValue(UMA_FALLBACK, '', 'fallback', Date.now(), false);
+    }
 
+    // Refresco silencioso desde el sitio oficial, salvo que la caché sea fresca (< 12 h)
+    const fresh = c && c.valor && (Date.now() - c.ts) < CACHE_TTL_MS;
+    if (!fresh) refreshLive({ showLoading:false });
+  }
+
+  // Busca el valor más actual: sitio oficial -> (Gemini solo si el dueño cargó clave) -> base.
+  // Nunca pide la clave: un visitante jamás ve ese paso.
+  async function refreshLive({ showLoading = false } = {}){
+    if (showLoading) setLoading(true);
+    try {
+      if (navigator.onLine){
+        const r = await fetchOficial();
+        if (r){ commit(r.valor, r.mes, 'oficial'); return; }
+        const key = getKey();   // opcional; solo si el dueño la configuró en Ajustes
+        if (key){
+          try { const g = await fetchGemini(key); commit(g.valor, g.mes, 'gemini'); return; }
+          catch(e){ console.warn('Gemini:', e.message); }
+        }
+      }
+      // Si fue forzado y no hubo valor en vivo, recurrimos a la base / caché / respaldo
+      if (showLoading){
+        const base = await fetchBase();
+        if (base){ commit(base.valor, base.mes, 'oficial'); return; }
+        const cc = getCache();
+        if (cc && cc.valor){ applyValue(cc.valor, cc.mes, cc.source || 'oficial', cc.ts, true); return; }
+        applyValue(UMA_FALLBACK, '', 'fallback', Date.now(), false);
+      }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }
 
@@ -753,10 +775,7 @@
   $('btnSetKey').addEventListener('click', openKeyModal);
   $('btnSaveKey').addEventListener('click', saveKeyFromModal);
   $('keyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveKeyFromModal(); });
-  $('btnSkipKey').addEventListener('click', () => {
-    closeKeyModal();
-    if (pendingKeyResolve){ pendingKeyResolve = false; toast('Podés cargar el valor a mano en Ajustes.'); }
-  });
+  $('btnSkipKey').addEventListener('click', closeKeyModal);
   $('keyModal').addEventListener('click', (e) => { if (e.target === $('keyModal')) $('btnSkipKey').click(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('keyModal').classList.contains('show')) $('btnSkipKey').click(); });
 
@@ -781,10 +800,43 @@
     items.forEach(el => io.observe(el));
   }
 
+  // ===================== Instalación (PWA) =====================
+  function initInstall(){
+    const btn = $('btnInstall');
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); deferred = e;
+      if (!standalone) btn.hidden = false;
+    });
+    btn.addEventListener('click', async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      try { await deferred.userChoice; } catch(e){}
+      deferred = null; btn.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => { btn.hidden = true; toast('App instalada.'); });
+
+    // iOS no dispara beforeinstallprompt: mostramos una ayuda breve
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIOS && !standalone) $('iosHint').hidden = false;
+  }
+
+  function initServiceWorker(){
+    if ('serviceWorker' in navigator){
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW:', e.message));
+      });
+    }
+  }
+
   // ===================== Inicio =====================
   refreshKeyStatus();
   renderHistory();
   initReveal();
+  initInstall();
+  initServiceWorker();
   resolveValue();
 
 })();

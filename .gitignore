@@ -1,4 +1,4 @@
 # Archivos locales que no van al sitio publicado
 .claude/
-subir-a-github.bat
-*.py
+*.bat
+_*.py

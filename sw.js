@@ -1,0 +1,63 @@
+/* Service worker de Honorarios JF: la app se puede instalar y abre offline. */
+const CACHE = 'hjf-v1';
+const CORE = ['./', './index.html', './LOGO.png', './manifest.webmanifest', './uma.json'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === self.location.origin;
+
+  // HTML y uma.json -> red primero (siempre lo último), caché como respaldo offline
+  const isDoc = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  const isData = url.pathname.endsWith('/uma.json');
+
+  if (isDoc || isData) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (sameOrigin && res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((m) => m || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Resto del mismo origen (logo, manifest) -> caché primero + actualización en segundo plano
+  if (sameOrigin) {
+    e.respondWith(
+      caches.match(req).then((cached) => {
+        const network = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || network;
+      })
+    );
+  }
+  // Recursos externos (fuentes): se dejan pasar; offline caen al tipo de letra del sistema.
+});
