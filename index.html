@@ -217,7 +217,7 @@
   .section-note{ font-size:13px; color:var(--muted); margin:6px 0 0; }
 
   /* ---------- Prosa + FAQ (contenido SEO) ---------- */
-  .prose{ font-size:15px; color:var(--ink); }
+  .prose{ font-size:15px; color:var(--ink); text-align:justify; text-justify:inter-word; hyphens:auto; -webkit-hyphens:auto; }
   .prose p{ margin:0 0 14px; }
   .prose p:last-child{ margin-bottom:0; }
   .prose strong{ font-weight:600; }
@@ -401,14 +401,14 @@
       <span class="tag">4 UMA</span>
       <h3>Consulta Virtual</h3>
       <div class="monto" id="monto-virtual">-</div>
-      <p class="desc">Videollamada o medios digitales.</p>
+      <p class="desc">Por videollamada, desde donde estés.</p>
     </article>
     <article class="card reveal" style="--index:1">
       <span class="ghost" aria-hidden="true">5</span>
       <span class="tag">5 UMA</span>
       <h3>Consulta Oral</h3>
       <div class="monto" id="monto-oral">-</div>
-      <p class="desc">Atención presencial en el estudio.</p>
+      <p class="desc">Presencial, en el estudio.</p>
     </article>
     <article class="card reveal" style="--index:2">
       <span class="ghost" aria-hidden="true">8</span>
@@ -424,8 +424,8 @@
     <h2 class="section-title">Cómo se calculan los honorarios</h2>
   </div>
   <div class="prose reveal">
-    <p>Los honorarios de consulta del <strong>Estudio Jurídico Farfán</strong> se calculan sobre el <strong>UMA</strong> (Unidad de Medida Arancelaria) que fija mensualmente el <a href="https://colabogadosjujuy.com.ar/" target="_blank" rel="noopener">Colegio de Abogados de Jujuy</a>. Como ese valor se actualiza periódicamente, esta página toma siempre el monto vigente para que sepas cuánto cuesta una consulta con un abogado en Jujuy, sin tener que hacer cálculos a mano.</p>
-    <p>Hay tres modalidades de consulta jurídica: la <strong>consulta virtual</strong> (4 UMA), por videollamada o medios digitales; la <strong>consulta oral</strong> (5 UMA), presencial en el estudio; y la <strong>consulta escrita</strong> (8 UMA), que incluye un dictamen o informe por escrito. Todos los montos son de referencia y se basan en el arancel vigente del Colegio de Abogados de Jujuy.</p>
+    <p>Conocer el costo de una consulta no debería implicar cuentas. Los honorarios del <strong>Estudio Jurídico Farfán</strong> se calculan sobre el <strong>UMA</strong> (Unidad de Medida Arancelaria), el valor de referencia que fija el <a href="https://colabogadosjujuy.com.ar/" target="_blank" rel="noopener">Colegio de Abogados de Jujuy</a> y que se actualiza periódicamente. Esta página muestra siempre el monto vigente, para que sepas al instante cuánto cuesta una consulta con un abogado en Jujuy.</p>
+    <p>Hay tres modalidades de consulta jurídica: la <strong>consulta virtual</strong> (4 UMA), por videollamada y desde donde estés; la <strong>consulta oral</strong> (5 UMA), presencial en el estudio; y la <strong>consulta escrita</strong> (8 UMA), con dictamen o informe por escrito. Todos los montos son de referencia y se basan en el arancel vigente del Colegio de Abogados de Jujuy.</p>
   </div>
 
   <!-- ===== Histórico ===== -->
@@ -503,6 +503,8 @@
   </details>
 
   <footer class="site reveal">
+    <p class="name">Estudio Jurídico Farfán</p>
+    <p>Asesoramiento jurídico en la provincia de Jujuy.</p>
     <p>Valores de referencia. Fuente oficial:
       <a href="https://colabogadosjujuy.com.ar/" target="_blank" rel="noopener">colabogadosjujuy.com.ar</a>.
     </p>
