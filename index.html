@@ -38,6 +38,36 @@
 }
 </script>
 
+<!-- Datos estructurados: preguntas frecuentes -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "¿Cuánto cuesta una consulta jurídica en Jujuy?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Depende de la modalidad: virtual (4 UMA), oral (5 UMA) o escrita (8 UMA). El monto se calcula sobre el valor vigente del UMA del Colegio de Abogados de Jujuy." }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Qué es el UMA?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Es la Unidad de Medida Arancelaria que fija el Colegio de Abogados de Jujuy para calcular los honorarios profesionales. Su valor se actualiza periódicamente." }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Cada cuánto se actualizan los valores?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Cada vez que el Colegio publica un nuevo valor del UMA. La app lee el monto oficial y recalcula los honorarios automáticamente." }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Los montos son definitivos?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Son valores de referencia según el arancel vigente. El honorario final puede variar según las particularidades de cada caso." }
+    }
+  ]
+}
+</script>
+
 <!-- PWA / Agregar a pantalla de inicio (iOS + Android) -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -185,6 +215,19 @@
     line-height:1.15; margin:0;
   }
   .section-note{ font-size:13px; color:var(--muted); margin:6px 0 0; }
+
+  /* ---------- Prosa + FAQ (contenido SEO) ---------- */
+  .prose{ font-size:15px; color:var(--ink); }
+  .prose p{ margin:0 0 14px; }
+  .prose p:last-child{ margin-bottom:0; }
+  .prose strong{ font-weight:600; }
+  .faq{ display:grid; gap:14px; }
+  .qa{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--r);
+    padding:18px 20px;
+  }
+  .qa h3{ margin:0 0 6px; font-family:var(--sans); font-size:15px; font-weight:600; }
+  .qa p{ margin:0; font-size:14px; color:var(--muted); line-height:1.6; }
 
   /* ---------- Tarjetas de tarifas (bento) ---------- */
   .cards{ display:grid; grid-template-columns:1fr; gap:14px; }
@@ -376,6 +419,15 @@
     </article>
   </div>
 
+  <!-- ===== Sobre las consultas (contenido SEO) ===== -->
+  <div class="section-head reveal">
+    <h2 class="section-title">Cómo se calculan los honorarios</h2>
+  </div>
+  <div class="prose reveal">
+    <p>Los honorarios de consulta del <strong>Estudio Jurídico Farfán</strong> se calculan sobre el <strong>UMA</strong> (Unidad de Medida Arancelaria) que fija mensualmente el <a href="https://colabogadosjujuy.com.ar/" target="_blank" rel="noopener">Colegio de Abogados de Jujuy</a>. Como ese valor se actualiza periódicamente, esta página toma siempre el monto vigente para que sepas cuánto cuesta una consulta con un abogado en Jujuy, sin tener que hacer cálculos a mano.</p>
+    <p>Hay tres modalidades de consulta jurídica: la <strong>consulta virtual</strong> (4 UMA), por videollamada o medios digitales; la <strong>consulta oral</strong> (5 UMA), presencial en el estudio; y la <strong>consulta escrita</strong> (8 UMA), que incluye un dictamen o informe por escrito. Todos los montos son de referencia y se basan en el arancel vigente del Colegio de Abogados de Jujuy.</p>
+  </div>
+
   <!-- ===== Histórico ===== -->
   <div class="section-head reveal">
     <h2 class="section-title">Registro de valores</h2>
@@ -396,6 +448,29 @@
         <tr><td class="hist-empty" colspan="5">Todavía no hay valores registrados.</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- ===== Preguntas frecuentes (contenido SEO + FAQ schema) ===== -->
+  <div class="section-head reveal">
+    <h2 class="section-title">Preguntas frecuentes</h2>
+  </div>
+  <div class="faq reveal">
+    <div class="qa">
+      <h3>¿Cuánto cuesta una consulta jurídica en Jujuy?</h3>
+      <p>Depende de la modalidad: virtual (4 UMA), oral (5 UMA) o escrita (8 UMA). Esta página muestra el monto actualizado al valor vigente del UMA del Colegio de Abogados de Jujuy.</p>
+    </div>
+    <div class="qa">
+      <h3>¿Qué es el UMA?</h3>
+      <p>Es la Unidad de Medida Arancelaria que fija el Colegio de Abogados de Jujuy para calcular los honorarios profesionales. Su valor se actualiza periódicamente.</p>
+    </div>
+    <div class="qa">
+      <h3>¿Cada cuánto se actualizan los valores?</h3>
+      <p>Cada vez que el Colegio publica un nuevo valor del UMA. La app lee el monto oficial y recalcula los honorarios automáticamente.</p>
+    </div>
+    <div class="qa">
+      <h3>¿Los montos son definitivos?</h3>
+      <p>Son valores de referencia según el arancel vigente. El honorario final puede variar según las particularidades de cada caso.</p>
+    </div>
   </div>
 
   <!-- ===== Ajustes ===== -->
