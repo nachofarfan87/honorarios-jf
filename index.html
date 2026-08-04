@@ -356,8 +356,31 @@
   }
   @keyframes pulse{ 0%{background-position:200% 0} 100%{background-position:-200% 0} }
 
+  /* ---------- Buscador del catálogo ---------- */
+  .catalog-search{ position:relative; margin-bottom:8px; }
+  .catalog-search input{ padding-left:40px; padding-right:42px; }
+  .search-icon{
+    position:absolute; left:14px; top:50%; transform:translateY(-50%);
+    color:var(--ink-soft); pointer-events:none; display:block;
+  }
+  .search-clear{
+    position:absolute; right:7px; top:50%; transform:translateY(-50%);
+    border:none; background:none; color:var(--ink-soft); cursor:pointer;
+    font-family:var(--sans); font-size:17px; line-height:1; padding:7px 9px;
+    border-radius:var(--r-sm); transition:color .15s ease, background .15s ease;
+  }
+  .search-clear:hover{ color:var(--ink); background:var(--paper-2); }
+  .search-count{ font-size:12.5px; color:var(--ink-soft); margin:0 0 14px; min-height:19px; }
+  .catalog-empty{
+    padding:26px 20px; text-align:center; font-size:14px; color:var(--ink-soft);
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+  }
+  mark{ background:rgba(110,31,42,.14); color:var(--bordo); border-radius:2px; padding:0 1px; }
+
   /* ---------- Catálogo de servicios ---------- */
   .servicios-catalog{ display:grid; gap:12px; }
+  .area-meta{ display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+  .area-count{ font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); }
   .area-panel{
     background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
     overflow:hidden;
@@ -465,6 +488,18 @@
   <div class="section-head reveal">
     <h2 class="section-title">Servicios por área</h2>
     <p class="section-note">Honorarios según tipo de caso. Toca para ver más.</p>
+  </div>
+  <div class="reveal" id="catalogSearchWrap" hidden>
+    <div class="catalog-search">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <input type="text" id="catalogSearch" placeholder="Buscar un trámite: divorcio, desalojo, sucesorio…"
+             autocomplete="off" spellcheck="false" aria-label="Buscar servicio o área">
+      <button class="search-clear" id="btnClearSearch" type="button" aria-label="Borrar búsqueda" hidden>×</button>
+    </div>
+    <p class="search-count" id="searchCount" role="status" aria-live="polite"></p>
   </div>
   <div class="servicios-catalog reveal" id="serviciosCatalog"></div>
 
@@ -816,37 +851,104 @@
 
   // ===================== Catálogo de servicios =====================
   let serviciosData = null;
+  let busqueda = '';                    // texto del buscador
+  const areasAbiertas = new Set();      // áreas que el usuario dejó desplegadas
 
   async function loadServicios(){
     try {
       const res = await fetchWithTimeout('servicios.json', { headers:{ 'Accept':'application/json' } }, 6000);
       if (!res.ok) return;
       serviciosData = await res.json();
+      $('catalogSearchWrap').hidden = false;   // el buscador aparece recién con datos
       renderServicios();
     } catch(e){}
+  }
+
+  // Sin acentos y en minúsculas: "Prescripción" encuentra "prescripcion"
+  function normalizar(s){
+    const d = String(s).toLowerCase().normalize('NFD');
+    let out = '';
+    for (let i = 0; i < d.length; i++){
+      const c = d.charCodeAt(i);
+      if (c >= 0x300 && c <= 0x36f) continue;   // descarta tildes y diéresis
+      out += d[i];
+    }
+    return out;
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  }
+  // Resalta el tramo que coincide, respetando el texto original con acentos
+  function resaltar(texto, q){
+    if (!q) return esc(texto);
+    const i = normalizar(texto).indexOf(normalizar(q));
+    if (i < 0) return esc(texto);
+    return esc(texto.slice(0, i)) + '<mark>' + esc(texto.slice(i, i + q.length)) + '</mark>' + esc(texto.slice(i + q.length));
+  }
+
+  // Guarda qué áreas dejó abiertas el usuario, para no perderlas al re-renderizar
+  function capturarAbiertas(){
+    const catalog = $('serviciosCatalog');
+    if (!catalog) return;
+    catalog.querySelectorAll('.area-panel').forEach(p => {
+      if (!p.dataset.area) return;
+      if (p.open) areasAbiertas.add(p.dataset.area);
+      else areasAbiertas.delete(p.dataset.area);
+    });
   }
 
   function renderServicios(){
     if (!serviciosData) return;
     const catalog = $('serviciosCatalog');
-    catalog.innerHTML = serviciosData.areas.map(area => {
-      const serviciosHtml = area.servicios.map(srv => {
-        const precio = srv.umas != null ? fmt(state.valor * srv.umas) : '';
-        const nota = srv.nota ? `<div class="servicio-nota">${srv.nota}</div>` : '';
+    const q = busqueda.trim();
+    // Al refrescar el UMA se vuelve a dibujar el catálogo: no perder lo que el usuario abrió
+    if (!q) capturarAbiertas();
+    const nq = normalizar(q);
+    let total = 0;
+
+    const html = serviciosData.areas.map(area => {
+      // Si el área coincide con la búsqueda, se muestran todos sus trámites
+      const areaCoincide = !!q && normalizar(area.nombre).includes(nq);
+      const items = (!q || areaCoincide)
+        ? area.servicios
+        : area.servicios.filter(s => normalizar(s.nombre).includes(nq));
+      if (!items.length) return '';
+      total += items.length;
+
+      const serviciosHtml = items.map(srv => {
+        const precio = (srv.umas != null && state.valor != null) ? fmt(state.valor * srv.umas) : '';
+        const nota = srv.nota ? `<div class="servicio-nota">${esc(srv.nota)}</div>` : '';
         return `<div class="servicio-item">
-          <div><div class="servicio-nombre">${srv.nombre}</div>${nota}</div>
+          <div><div class="servicio-nombre">${areaCoincide ? esc(srv.nombre) : resaltar(srv.nombre, q)}</div>${nota}</div>
           <div class="servicio-precio">${precio}</div>
         </div>`;
       }).join('');
 
-      return `<details class="area-panel">
+      const abierta = q ? true : areasAbiertas.has(area.id);
+      return `<details class="area-panel" data-area="${esc(area.id)}"${abierta ? ' open' : ''}>
         <summary class="area-header">
-          <span>${area.nombre}</span>
-          <span class="area-chev">›</span>
+          <span>${resaltar(area.nombre, q)}</span>
+          <span class="area-meta">
+            <span class="area-count">${items.length}</span>
+            <span class="area-chev">›</span>
+          </span>
         </summary>
         <div class="area-body">${serviciosHtml}</div>
       </details>`;
     }).join('');
+
+    catalog.innerHTML = html || `<div class="catalog-empty">Sin resultados para «${esc(q)}».</div>`;
+    // Con 0 resultados no hace falta el contador: ya lo dice el cartel de abajo
+    $('searchCount').textContent = (q && total)
+      ? (total === 1 ? '1 trámite encontrado' : total + ' trámites encontrados')
+      : '';
+    $('btnClearSearch').hidden = !q;
+  }
+
+  function buscarServicios(valor){
+    if (!busqueda) capturarAbiertas();   // solo fuera de búsqueda: al filtrar se abren todas
+    busqueda = valor;
+    renderServicios();
   }
 
   function applyValue(valor, mes, source, ts, fromCache){
@@ -963,6 +1065,16 @@
     toast('Valor aplicado manualmente.');
   });
   $('manualInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnManual').click(); });
+
+  $('catalogSearch').addEventListener('input', (e) => buscarServicios(e.target.value));
+  $('catalogSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('catalogSearch').value){ e.stopPropagation(); $('btnClearSearch').click(); }
+  });
+  $('btnClearSearch').addEventListener('click', () => {
+    $('catalogSearch').value = '';
+    buscarServicios('');
+    $('catalogSearch').focus();
+  });
 
   $('btnSetKey').addEventListener('click', openKeyModal);
   $('btnSaveKey').addEventListener('click', saveKeyFromModal);

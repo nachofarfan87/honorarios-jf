@@ -1,6 +1,6 @@
 /* Service worker de Honorarios JF: la app se puede instalar y abre offline. */
-const CACHE = 'hjf-v1';
-const CORE = ['./', './index.html', './LOGO.png', './manifest.webmanifest', './uma.json'];
+const CACHE = 'hjf-v2';
+const CORE = ['./', './index.html', './LOGO.png', './manifest.webmanifest', './uma.json', './servicios.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -23,9 +23,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  // HTML y uma.json -> red primero (siempre lo último), caché como respaldo offline
+  // HTML y datos (uma/servicios) -> red primero (siempre lo último), caché como respaldo offline
   const isDoc = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
-  const isData = url.pathname.endsWith('/uma.json');
+  const isData = url.pathname.endsWith('/uma.json') || url.pathname.endsWith('/servicios.json');
 
   if (isDoc || isData) {
     e.respondWith(
