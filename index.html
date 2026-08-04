@@ -356,6 +356,37 @@
   }
   @keyframes pulse{ 0%{background-position:200% 0} 100%{background-position:-200% 0} }
 
+  /* ---------- Catálogo de servicios ---------- */
+  .servicios-catalog{ display:grid; gap:12px; }
+  .area-panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+    overflow:hidden;
+  }
+  .area-header{
+    list-style:none; cursor:pointer; padding:18px 20px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:var(--serif); font-weight:600; font-size:16px;
+    transition:background .2s ease;
+  }
+  .area-header::-webkit-details-marker{ display:none; }
+  .area-header:hover{ background:var(--paper-2); }
+  .area-chev{ color:var(--ink-soft); font-family:var(--mono); font-size:16px; transition:transform .2s var(--ease); }
+  .area-panel[open] > .area-header .area-chev{ transform:rotate(90deg); }
+  .area-body{ padding:4px 0 0; border-top:1px solid var(--line); }
+  .servicio-item{
+    padding:14px 20px; display:flex; justify-content:space-between; align-items:center;
+    border-bottom:1px solid var(--hair); font-size:14px;
+    transition:background .15s ease;
+  }
+  .servicio-item:last-child{ border-bottom:none; }
+  @media (hover:hover){ .servicio-item:hover{ background:var(--paper-2); } }
+  .servicio-nombre{ flex:1; min-width:0; color:var(--ink); }
+  .servicio-nota{ font-size:12px; color:var(--ink-soft); margin-top:3px; }
+  .servicio-precio{
+    font-family:var(--mono); font-weight:500; font-size:13px;
+    color:var(--bordo); white-space:nowrap; margin-left:16px;
+  }
+
   @media (prefers-reduced-motion: reduce){
     *{ animation:none !important; transition:none !important; }
     .reveal{ opacity:1 !important; transform:none !important; }
@@ -404,7 +435,7 @@
     </aside>
   </section>
 
-  <!-- ===== Tarifas ===== -->
+  <!-- ===== Tarifas de Consultas ===== -->
   <div class="section-head reveal">
     <h2 class="section-title">Honorarios de consulta</h2>
     <p class="section-note">Calculados sobre el valor vigente del UMA.</p>
@@ -429,6 +460,13 @@
       <p class="desc">Dictamen o informe por escrito.</p>
     </article>
   </div>
+
+  <!-- ===== Catálogo de Servicios ===== -->
+  <div class="section-head reveal">
+    <h2 class="section-title">Servicios por área</h2>
+    <p class="section-note">Honorarios según tipo de caso. Toca para ver más.</p>
+  </div>
+  <div class="servicios-catalog reveal" id="serviciosCatalog"></div>
 
   <!-- ===== Sobre las consultas (contenido SEO) ===== -->
   <div class="section-head reveal">
@@ -754,6 +792,7 @@
     });
 
     renderHistory();
+    renderServicios();
   }
 
   function renderHistory(){
@@ -772,6 +811,41 @@
         '<td class="num">' + fmt(v * 5) + '</td>' +
         '<td class="num">' + fmt(v * 8) + '</td>' +
       '</tr>';
+    }).join('');
+  }
+
+  // ===================== Catálogo de servicios =====================
+  let serviciosData = null;
+
+  async function loadServicios(){
+    try {
+      const res = await fetchWithTimeout('servicios.json', { headers:{ 'Accept':'application/json' } }, 6000);
+      if (!res.ok) return;
+      serviciosData = await res.json();
+      renderServicios();
+    } catch(e){}
+  }
+
+  function renderServicios(){
+    if (!serviciosData) return;
+    const catalog = $('serviciosCatalog');
+    catalog.innerHTML = serviciosData.areas.map(area => {
+      const serviciosHtml = area.servicios.map(srv => {
+        const precio = srv.umas != null ? fmt(state.valor * srv.umas) : '';
+        const nota = srv.nota ? `<div class="servicio-nota">${srv.nota}</div>` : '';
+        return `<div class="servicio-item">
+          <div><div class="servicio-nombre">${srv.nombre}</div>${nota}</div>
+          <div class="servicio-precio">${precio}</div>
+        </div>`;
+      }).join('');
+
+      return `<details class="area-panel">
+        <summary class="area-header">
+          <span>${area.nombre}</span>
+          <span class="area-chev">›</span>
+        </summary>
+        <div class="area-body">${serviciosHtml}</div>
+      </details>`;
     }).join('');
   }
 
@@ -952,6 +1026,7 @@
   // ===================== Inicio =====================
   refreshKeyStatus();
   renderHistory();
+  loadServicios();
   initReveal();
   initInstall();
   initServiceWorker();
