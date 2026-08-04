@@ -387,7 +387,7 @@
   }
   .area-header{
     list-style:none; cursor:pointer; padding:18px 20px;
-    display:flex; align-items:center; justify-content:space-between;
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
     font-family:var(--serif); font-weight:600; font-size:16px;
     transition:background .2s ease;
   }
@@ -487,7 +487,7 @@
   <!-- ===== Catálogo de Servicios ===== -->
   <div class="section-head reveal">
     <h2 class="section-title">Servicios por área</h2>
-    <p class="section-note">Honorarios según tipo de caso. Toca para ver más.</p>
+    <p class="section-note">Honorarios según tipo de caso. Buscá un trámite (divorcio, desalojo, sucesorio) o desplegá un área.</p>
   </div>
   <div class="reveal" id="catalogSearchWrap" hidden>
     <div class="catalog-search">
@@ -495,7 +495,7 @@
         <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6"/>
         <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
-      <input type="text" id="catalogSearch" placeholder="Buscar un trámite: divorcio, desalojo, sucesorio…"
+      <input type="text" id="catalogSearch" placeholder="Buscar un trámite o área…"
              autocomplete="off" spellcheck="false" aria-label="Buscar servicio o área">
       <button class="search-clear" id="btnClearSearch" type="button" aria-label="Borrar búsqueda" hidden>×</button>
     </div>
@@ -853,6 +853,7 @@
   let serviciosData = null;
   let busqueda = '';                    // texto del buscador
   const areasAbiertas = new Set();      // áreas que el usuario dejó desplegadas
+  let domFiltrado = false;              // ¿lo pintado ahora viene de una búsqueda?
 
   async function loadServicios(){
     try {
@@ -901,8 +902,9 @@
     if (!serviciosData) return;
     const catalog = $('serviciosCatalog');
     const q = busqueda.trim();
-    // Al refrescar el UMA se vuelve a dibujar el catálogo: no perder lo que el usuario abrió
-    if (!q) capturarAbiertas();
+    // Sincronizar desde el DOM solo si lo pintado es la vista completa: durante una
+    // búsqueda las áreas se abren solas y eso no es una elección del usuario.
+    if (!domFiltrado) capturarAbiertas();
     const nq = normalizar(q);
     let total = 0;
 
@@ -938,6 +940,7 @@
     }).join('');
 
     catalog.innerHTML = html || `<div class="catalog-empty">Sin resultados para «${esc(q)}».</div>`;
+    domFiltrado = !!q;
     // Con 0 resultados no hace falta el contador: ya lo dice el cartel de abajo
     $('searchCount').textContent = (q && total)
       ? (total === 1 ? '1 trámite encontrado' : total + ' trámites encontrados')
@@ -946,7 +949,6 @@
   }
 
   function buscarServicios(valor){
-    if (!busqueda) capturarAbiertas();   // solo fuera de búsqueda: al filtrar se abren todas
     busqueda = valor;
     renderServicios();
   }
