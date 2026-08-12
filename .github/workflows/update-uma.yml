@@ -1,9 +1,11 @@
 name: Actualizar UMA
 
+# El sitio se mudó a estudiofarfan.netlify.app/honorarios/ y el UMA lo mantiene
+# ahora el repo del sitio (nachofarfan87/sitio-farfan). Acá se quitó la corrida
+# diaria: seguía actualizando un uma.json que ya no mira nadie.
+# Queda el disparo manual, por si alguna vez hiciera falta volver atrás.
 on:
-  schedule:
-    - cron: '0 12 * * *'   # todos los días ~09:00 (hora Argentina, UTC-3)
-  workflow_dispatch:        # permite ejecutarlo a mano desde la pestaña Actions
+  workflow_dispatch:        # sólo a mano, desde la pestaña Actions
 
 permissions:
   contents: write
